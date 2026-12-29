@@ -4,6 +4,72 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>가상 기업 투자 게임 & 뉴스 시뮬레이터 (v7)</title>
+  .roulette-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.65);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 16px;
+}
+.roulette-modal.open { display: flex; }
+.roulette-card {
+  width: 100%;
+  max-width: 420px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+}
+.roulette-wheel-wrap {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  margin: 14px auto;
+}
+.roulette-pointer {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-top: 18px solid #111827;
+  z-index: 3;
+}
+.roulette-wheel {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    #e11d48 0deg 22.5deg,
+    #111827 22.5deg 45deg
+  );
+  border: 6px solid #e5e7eb;
+  transition: transform 2.6s cubic-bezier(0.14, 0.85, 0.22, 1);
+}
+.roulette-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+.roulette-choice-btn {
+  padding: 12px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  font-weight: 700;
+  cursor: pointer;
+  color: #fff;
+}
+.roulette-choice-btn.red { background: #e11d48; }
+.roulette-choice-btn.black { background: #111827; }
+.roulette-choice-btn.selected { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.25); }
+  
+  
   <style>
     :root {
       --bg: #f4f6fa;
@@ -1733,6 +1799,7 @@
 
     function startNextRound() {
       round += 1;
+      maybeOpenRouletteForRound(round);
       const shuffled = [...COMPANIES].sort(() => Math.random() - 0.5);
       const count = pickRandomCount(CONFIG.newsCountMin, CONFIG.newsCountMax);
       currentNewsMap = {};
@@ -1863,6 +1930,121 @@
       updateUserUI();
       showToast("로그아웃되었습니다.");
     }
+    const ROULETTE_MAX_BET = 100000;
+const ROULETTE_INTERVAL = 12;
+
+let rouletteState = {
+  selectedColor: "red",
+  spinning: false,
+  currentDeg: 0,
+  lastTriggeredRound: 0
+};
+
+function selectRouletteColor(color) {
+  if (rouletteState.spinning) return;
+  rouletteState.selectedColor = color;
+  document.getElementById("pickRed")?.classList.toggle("selected", color === "red");
+  document.getElementById("pickBlack")?.classList.toggle("selected", color === "black");
+}
+
+function setMaxRouletteBet() {
+  const currentCash = typeof cash === "number" ? cash : 0;
+  const maxAllowed = Math.max(0, Math.min(ROULETTE_MAX_BET, currentCash));
+  const input = document.getElementById("rouletteBetInput");
+  if (input) input.value = String(maxAllowed);
+}
+    function maybeOpenRouletteForRound(roundNum) {
+  if (!roundNum || roundNum <= 0) return;
+  if (roundNum % ROULETTE_INTERVAL === 0 && rouletteState.lastTriggeredRound !== roundNum) {
+    rouletteState.lastTriggeredRound = roundNum;
+    openRouletteModal();
+  }
+}
+
+function openRouletteModal() {
+  if (typeof stopNewsTimer === "function") stopNewsTimer();
+  const modal = document.getElementById("rouletteModal");
+  const resultEl = document.getElementById("rouletteResultText");
+  const spinBtn = document.getElementById("spinRouletteBtn");
+  if (resultEl) resultEl.textContent = "";
+  if (spinBtn) spinBtn.disabled = false;
+  setMaxRouletteBet();
+  modal?.classList.add("open");
+}
+
+function closeRouletteModal() {
+  if (rouletteState.spinning) return;
+  document.getElementById("rouletteModal")?.classList.remove("open");
+}
+
+async function spinRoulette() {
+  if (rouletteState.spinning) return;
+
+  const input = document.getElementById("rouletteBetInput");
+  const resultEl = document.getElementById("rouletteResultText");
+  const spinBtn = document.getElementById("spinRouletteBtn");
+  const wheel = document.getElementById("rouletteWheel");
+
+  const currentCash = typeof cash === "number" ? cash : 0;
+  const bet = Math.floor(Number(input?.value || 0));
+
+  if (!Number.isFinite(bet) || bet <= 0) {
+    if (resultEl) resultEl.textContent = "1원 이상 입력해 주세요.";
+    return;
+  }
+  if (bet > ROULETTE_MAX_BET) {
+    if (resultEl) resultEl.textContent = "최대 베팅 금액은 100,000원입니다.";
+    return;
+  }
+  if (bet > currentCash) {
+    if (resultEl) resultEl.textContent = "보유 현금이 부족합니다.";
+    return;
+  }
+
+  rouletteState.spinning = true;
+  if (spinBtn) spinBtn.disabled = true;
+  if (resultEl) resultEl.textContent = "공이 굴러가는 중...";
+
+  cash -= bet;
+  if (typeof refreshAllUI === "function") refreshAllUI();
+
+  const outcomeColor = Math.random() < 0.5 ? "red" : "black";
+  const won = outcomeColor === rouletteState.selectedColor;
+
+  const extraSpins = 6 * 360;
+  const targetOffset = outcomeColor === "red" ? 11 : 33;
+  const normalizedCurrent = ((rouletteState.currentDeg % 360) + 360) % 360;
+  const delta = ((360 - targetOffset - normalizedCurrent + 360) % 360) + extraSpins;
+  rouletteState.currentDeg += delta;
+  if (wheel) wheel.style.transform = `rotate(${rouletteState.currentDeg}deg)`;
+
+  await new Promise((resolve) => setTimeout(resolve, 2650));
+
+  if (won) {
+    const payout = bet * 2;
+    cash += payout;
+    if (resultEl) {
+      resultEl.style.color = "#059669";
+      resultEl.textContent = `적중! (${outcomeColor.toUpperCase()}) +${payout.toLocaleString()}원 지급`;
+    }
+  } else {
+    if (resultEl) {
+      resultEl.style.color = "#e11d48";
+      resultEl.textContent = `실패! (${outcomeColor.toUpperCase()}) ${bet.toLocaleString()}원 소멸`;
+    }
+  }
+
+  if (typeof refreshAllUI === "function") refreshAllUI();
+
+  if (typeof currentUser !== "undefined" && currentUser && window.StorageAdapter?.saveGameData) {
+    const payload = typeof serializeState === "function" ? serializeState() : { cash };
+    await window.StorageAdapter.saveGameData(currentUser, payload);
+  }
+
+  rouletteState.spinning = false;
+  if (spinBtn) spinBtn.disabled = false;
+}
+
 
     // =========================================================================
     // [11] 초기화 실행
@@ -1957,6 +2139,46 @@
     if (typeof updateUserUI === "function") updateUserUI();
     if (typeof refreshAllUI === "function") refreshAllUI();
   }
+  <div class="roulette-modal" id="rouletteModal" aria-hidden="true">
+  <div class="roulette-card">
+    <h3 style="margin:0 0 6px;">12회차 보너스 룰렛 (RED / BLACK)</h3>
+    <p style="margin:0; color:#6b7280; font-size:0.9rem;">
+      50:50 확률 · 최대 100,000원 · 적중 시 2배, 미적중 시 소멸
+    </p>
+
+    <div class="roulette-wheel-wrap">
+      <div class="roulette-pointer"></div>
+      <div class="roulette-wheel" id="rouletteWheel"></div>
+    </div>
+
+    <div class="roulette-choices">
+      <button type="button" class="roulette-choice-btn red selected" id="pickRed" onclick="selectRouletteColor('red')">
+        빨강 (RED)
+      </button>
+      <button type="button" class="roulette-choice-btn black" id="pickBlack" onclick="selectRouletteColor('black')">
+        검정 (BLACK)
+      </button>
+    </div>
+
+    <label style="display:block; font-size:0.85rem; margin-bottom:6px;">
+      베팅 금액 (최대 100,000원)
+    </label>
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <input type="number" id="rouletteBetInput" min="1" max="100000" step="1000" value="10000"
+             style="flex:1; padding:10px; border:1px solid #d1d5db; border-radius:8px;" />
+      <button type="button" onclick="setMaxRouletteBet()">MAX</button>
+    </div>
+
+    <div id="rouletteResultText" style="min-height:24px; font-weight:700; margin-bottom:12px;"></div>
+
+    <div style="display:flex; gap:8px;">
+      <button type="button" id="spinRouletteBtn" class="primary" style="flex:1;" onclick="spinRoulette()">
+        공 굴리기
+      </button>
+      <button type="button" onclick="closeRouletteModal()">닫기</button>
+    </div>
+  </div>
+</div>
 </script>
 </body>
 </html>
