@@ -631,6 +631,44 @@
       transition: 0.2s ease;
     }
     .toast.show { opacity: 1; bottom: 28px; }
+    /* 자산별 캐릭터 카드 */
+    .char-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 6px 12px;
+      min-width: 190px;
+    }
+    .char-avatar {
+      font-size: 1.7rem;
+      line-height: 1;
+      transition: transform 0.25s ease;
+    }
+    .char-avatar.pop {
+      transform: scale(1.25);
+    }
+    .char-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .char-tier {
+      font-size: 0.72rem;
+      color: #fde047;
+      font-weight: 700;
+    }
+    .char-name {
+      font-size: 0.88rem;
+      color: #ffffff;
+      font-weight: 800;
+    }
+    .char-desc {
+      font-size: 0.72rem;
+      color: #cbd5e1;
+    }
   </style>
 </head>
 <body>
@@ -654,6 +692,14 @@
     <!-- 실시간 자산 요약 바 -->
     <div class="asset-bar">
       <div class="asset-bar-inner">
+        <div class="char-badge" id="charBadge">
+          <div class="char-avatar" id="charAvatar">🌱</div>
+          <div class="char-info">
+            <span class="char-tier" id="charTier">LV.2 · 총자산 10만원+</span>
+            <span class="char-name" id="charName">시드머니 새싹</span>
+            <span class="char-desc" id="charDesc">투자의 첫걸음을 뗐습니다</span>
+          </div>
+        </div>
         <div class="asset-metrics">
           <div class="metric">
             <span class="metric-label">보유 현금</span>
@@ -1418,6 +1464,45 @@
       roiEl.textContent = `${roi >= 0 ? "+" : ""}${roi.toFixed(1)}%`;
       roiEl.classList.toggle("up", roi > 0);
       roiEl.classList.toggle("down", roi < 0);
+      updateCharacter(total);
+    }
+    // 총자산 구간별 캐릭터 데이터 (원하는 대로 이름/이모지/금액 수정 가능)
+    const CHAR_TIERS = [
+      { min: 0,       lv: "LV.1", emoji: "🪙", name: "생존형 알바생",   desc: "시드 복구가 시급합니다!" },
+      { min: 100000,  lv: "LV.2", emoji: "🌱", name: "시드머니 새싹",   desc: "투자의 첫걸음을 뗐습니다" },
+      { min: 200000,  lv: "LV.3", emoji: "📈", name: "야수의 개미",     desc: "뉴스를 읽기 시작했습니다" },
+      { min: 500000,  lv: "LV.4", emoji: "💼", name: "여의도 에이스",   desc: "감각이 꽤 살아있네요" },
+      { min: 1000000, lv: "LV.5", emoji: "🏢", name: "빌딩주 꿈나무",   desc: "이제 부동산이 보입니다" },
+      { min: 2000000, lv: "LV.6", emoji: "👑", name: "월스트리트 거물", desc: "시장의 흐름을 지배합니다" }
+    ];
+
+    let lastCharLevel = null;
+
+    function updateCharacter(totalAsset) {
+      let current = CHAR_TIERS[0];
+      for (const tier of CHAR_TIERS) {
+        if (totalAsset >= tier.min) current = tier;
+      }
+
+      const avatarEl = document.getElementById("charAvatar");
+      const tierEl = document.getElementById("charTier");
+      const nameEl = document.getElementById("charName");
+      const descEl = document.getElementById("charDesc");
+      if (!avatarEl || !tierEl || !nameEl || !descEl) return;
+
+      avatarEl.textContent = current.emoji;
+      tierEl.textContent = `${current.lv} · ${fmtWon(current.min)} 이상`;
+      nameEl.textContent = current.name;
+      descEl.textContent = current.desc;
+
+      // 등급이 바뀔 때만 팝 애니메이션 + 토스트 알림
+      if (lastCharLevel !== null && lastCharLevel !== current.lv) {
+        avatarEl.classList.remove("pop");
+        void avatarEl.offsetWidth;
+        avatarEl.classList.add("pop");
+        showToast(`캐릭터 변경! [${current.lv}] ${current.name}`);
+      }
+      lastCharLevel = current.lv;
     }
 
     function showToast(msg) {
