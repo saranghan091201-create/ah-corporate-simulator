@@ -2269,13 +2269,11 @@
         badge.textContent = `${currentUser}`;
         btnAuth.style.display = "none";
         btnLogout.style.display = "inline-block";
-        heroBtn.textContent = `${currentUser} 계정 연동됨`;
         document.getElementById("saveStatusText").textContent = "계정 자동 저장 활성";
       } else {
         badge.textContent = "비로그인 (임시)";
         btnAuth.style.display = "inline-block";
         btnLogout.style.display = "none";
-        heroBtn.textContent = "계정 연동 / 불러오기";
         document.getElementById("saveStatusText").textContent = "비로그인 체험 중";
       }
       const landingAuthBtn = document.getElementById("landingAuthBtn");
