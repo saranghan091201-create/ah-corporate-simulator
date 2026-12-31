@@ -2149,14 +2149,35 @@
     }
 
     function showScreen(name) {
+      const targetId = `screen-${name}`;
+      const targetEl = document.getElementById(targetId);
+      if (!targetEl) {
+        console.warn("없는 화면 ID:", targetId);
+        return;
+      }
+
       document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
-      document.getElementById(`screen-${name}`).classList.add("active");
-      document.body.classList.toggle("is-home", name === "home");
-      document.getElementById("navHome").classList.toggle("tab-active", name === "home");
-      document.getElementById("navNews").classList.toggle("tab-active", name === "news");
-      document.getElementById("navResult").classList.toggle("tab-active", name === "result");
-      document.getElementById("navVillage")?.classList.toggle("tab-active", name === "village");
-      if (name !== "news" && timerRunning) stopNewsTimer();
+      targetEl.classList.add("active");
+
+      const isHome = name === "home";
+      document.body.classList.toggle("is-home", isHome);
+
+      const navMap = {
+        home: "navHome",
+        news: "navNews",
+        result: "navResult",
+        village: "navVillage"
+      };
+      Object.entries(navMap).forEach(([key, id]) => {
+        document.getElementById(id)?.classList.toggle("tab-active", key === name);
+      });
+
+      if (name !== "news" && typeof timerRunning !== "undefined" && timerRunning) {
+        stopNewsTimer();
+      }
+      if (name === "village" && typeof renderVillage === "function") {
+        renderVillage();
+      }
     }
 
     function pickRandomCount(min, max) {
