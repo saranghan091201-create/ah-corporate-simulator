@@ -2154,6 +2154,7 @@
       if (!targetEl) {
         console.warn("없는 화면 ID:", targetId);
         return;
+        
       }
 
       document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
@@ -2178,6 +2179,24 @@
       if (name === "village" && typeof renderVillage === "function") {
         renderVillage();
       }
+      function ensureRoundTimerRunning() {
+  // 이미 돌고 있는 인터벌이 있으면 중복 생성 방지
+  if (typeof roundTimerId !== "undefined" && roundTimerId) return;
+
+  // 일시정지 플래그가 있다면 해제 (실제 쓰는 플래그명만 맞추세요)
+  if (typeof isTimerPaused !== "undefined") {
+    isTimerPaused = false;
+  }
+
+  // 기존에 쓰던 1초 틱 함수가 있다면 그걸 재시작
+  if (typeof startRoundTimer === "function") {
+    startRoundTimer();
+  }
+}
+      if (name === "news") {
+  ensureRoundTimerRunning();
+  if (typeof renderTimer === "function") renderTimer();
+}
     }
 
     function pickRandomCount(min, max) {
