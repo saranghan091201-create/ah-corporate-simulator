@@ -2087,6 +2087,33 @@
     let timerInterval = null;
     let timerRunning = false;
 
+    let roundEndAt = null;
+let roundClockInterval = null;
+
+function setRoundEndAfter(seconds) {
+  roundEndAt = Date.now() + Math.max(0, Number(seconds) || 0) * 1000;
+}
+
+function getRemainingRoundSec() {
+  if (typeof roundEndAt !== "number") return 0;
+  return Math.max(0, Math.ceil((roundEndAt - Date.now()) / 1000));
+}
+
+function startRoundClock(onTick, onExpire) {
+  if (roundClockInterval) clearInterval(roundClockInterval);
+
+  roundClockInterval = setInterval(() => {
+    const remain = getRemainingRoundSec();
+    if (typeof onTick === "function") onTick(remain);
+
+    if (remain <= 0) {
+      clearInterval(roundClockInterval);
+      roundClockInterval = null;
+      if (typeof onExpire === "function") onExpire();
+    }
+  }, 250); // 화면 전환 후에도 0.25초 단위로 빠르게 동기화
+}
+
     function formatTime(sec) {
       const m = String(Math.floor(sec / 60)).padStart(2, "0");
       const s = String(sec % 60).padStart(2, "0");
@@ -2154,7 +2181,21 @@
       if (!targetEl) {
         console.warn("없는 화면 ID:", targetId);
         return;
-        
+
+        if (name === "news") {
+  const remain = getRemainingRoundSec();
+  if (typeof renderTimer === "function") renderTimer(remain);
+  if (!roundClockInterval && remain > 0) {
+    startRoundClock(
+      (sec) => {
+        if (typeof renderTimer === "function") renderTimer(sec);
+      },
+      () => {
+        if (typeof handleRoundEnd === "function") handleRoundEnd();
+      }
+    );
+  }
+}
       }
 
       document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
