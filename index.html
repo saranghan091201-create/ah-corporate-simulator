@@ -736,6 +736,81 @@
       font-weight: 700;
       min-height: 20px;
     }
+    /* 내 마을 & 부동산 건설 애니메이션 */
+    .village-card {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      margin-bottom: 18px;
+    }
+    .village-status {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 12px;
+      min-height: 24px;
+    }
+    #villageScene {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid #dbeafe;
+      background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 62%, #dcfce7 62%, #bbf7d0 100%);
+    }
+    .lot-building {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      opacity: 0;
+      transform: translateY(16px) scale(0.92);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .lot-building.owned {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .lot-building.building-anim {
+      opacity: 1;
+      animation: buildDrop 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .lot-dust {
+      opacity: 0;
+      transform-box: fill-box;
+      transform-origin: center center;
+    }
+    .lot-dust.dust-anim {
+      animation: dustPuff 0.9s ease-out forwards;
+    }
+    @keyframes buildDrop {
+      0% { transform: translateY(-90px) scale(0.7); opacity: 0; }
+      60% { transform: translateY(6px) scale(1.06, 0.94); opacity: 1; }
+      82% { transform: translateY(-4px) scale(0.98, 1.03); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    @keyframes dustPuff {
+      0% { opacity: 0; transform: scale(0.5); }
+      35% { opacity: 0.75; transform: scale(1.1); }
+      100% { opacity: 0; transform: scale(1.7); }
+    }
+    .estate-shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .estate-shop-card {
+      background: #fafbfe;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
   </style>
 </head>
 <body>
@@ -870,6 +945,116 @@
           </thead>
           <tbody id="historyBody"></tbody>
         </table>
+      </div>
+    </section>
+    <!-- 4. 내 마을 / 부동산 건설 애니메이션 화면 -->
+    <section id="screen-village" class="screen">
+      <div class="section-head">
+        <div>
+          <h2>내 마을 (부동산 건설)</h2>
+          <p>부동산을 매입하면 빈 부지에 건물이 지어지고, 추가 매입 시 증축 배지가 올라갑니다.</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button onclick="showScreen('news')">뉴스 / 매매로</button>
+          <button class="primary" onclick="startNextRound()">다음 회차 시작</button>
+        </div>
+      </div>
+
+      <div class="village-card">
+        <div class="village-status" id="villageStatusText">부동산을 매입해 나만의 마을을 채워보세요!</div>
+
+        <svg id="villageScene" viewBox="0 0 920 340" aria-label="내 부동산 마을">
+          <!-- 구름 & 태양 -->
+          <circle cx="835" cy="60" r="28" fill="#fde047" />
+          <g fill="#ffffff" opacity="0.88">
+            <rect x="90" y="54" width="84" height="22" rx="11" />
+            <circle cx="122" cy="52" r="16" />
+            <circle cx="146" cy="54" r="13" />
+            <rect x="520" y="42" width="96" height="24" rx="12" />
+            <circle cx="556" cy="40" r="17" />
+            <circle cx="584" cy="42" r="14" />
+          </g>
+
+          <!-- 언덕 & 도로 -->
+          <ellipse cx="220" cy="235" rx="220" ry="42" fill="#86efac" />
+          <ellipse cx="700" cy="235" rx="240" ry="46" fill="#86efac" />
+          <rect x="0" y="255" width="920" height="44" fill="#475569" />
+          <line x1="20" y1="277" x2="900" y2="277" stroke="#f8fafc" stroke-width="4" stroke-dasharray="24 20" />
+
+          <!-- 빈 부지 바닥판 4곳 -->
+          <g fill="#cbd5e1" stroke="#94a3b8" stroke-width="2">
+            <rect x="65" y="242" width="130" height="16" rx="4" />
+            <rect x="265" y="242" width="145" height="16" rx="4" />
+            <rect x="480" y="242" width="155" height="16" rx="4" />
+            <rect x="705" y="242" width="150" height="16" rx="4" />
+          </g>
+
+          <!-- 건설 먼지 이펙트 -->
+          <ellipse id="dust-studio" class="lot-dust" cx="130" cy="244" rx="58" ry="12" fill="#e2e8f0" />
+          <ellipse id="dust-villa" class="lot-dust" cx="337" cy="244" rx="64" ry="12" fill="#e2e8f0" />
+          <ellipse id="dust-apartment" class="lot-dust" cx="557" cy="244" rx="68" ry="12" fill="#e2e8f0" />
+          <ellipse id="dust-building" class="lot-dust" cx="780" cy="244" rx="68" ry="12" fill="#e2e8f0" />
+
+          <!-- 1. 원룸 / 오피스텔 -->
+          <g id="lot-studio" class="lot-building">
+            <rect x="88" y="170" width="84" height="74" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="2" />
+            <polygon points="78,174 130,132 182,174" fill="#ea580c" />
+            <rect x="118" y="206" width="24" height="38" rx="3" fill="#92400e" />
+            <rect x="98" y="182" width="18" height="18" rx="2" fill="#bae6fd" />
+            <rect x="144" y="182" width="18" height="18" rx="2" fill="#bae6fd" />
+            <text id="badge-studio" x="130" y="122" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a"></text>
+          </g>
+
+          <!-- 2. 빌라 / 연립주택 -->
+          <g id="lot-villa" class="lot-building">
+            <rect x="282" y="142" width="110" height="102" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2" />
+            <rect x="274" y="132" width="126" height="14" rx="4" fill="#be185d" />
+            <rect x="300" y="158" width="20" height="18" rx="2" fill="#bae6fd" />
+            <rect x="354" y="158" width="20" height="18" rx="2" fill="#bae6fd" />
+            <rect x="300" y="186" width="20" height="18" rx="2" fill="#bae6fd" />
+            <rect x="354" y="186" width="20" height="18" rx="2" fill="#bae6fd" />
+            <rect x="326" y="208" width="22" height="36" rx="3" fill="#831843" />
+            <text id="badge-villa" x="337" y="120" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a"></text>
+          </g>
+
+          <!-- 3. 중형 아파트 -->
+          <g id="lot-apartment" class="lot-building">
+            <rect x="502" y="92" width="110" height="152" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" />
+            <rect x="494" y="84" width="126" height="12" rx="4" fill="#0369a1" />
+            <g fill="#38bdf8">
+              <rect x="518" y="108" width="18" height="18" rx="2" /><rect x="548" y="108" width="18" height="18" rx="2" /><rect x="578" y="108" width="18" height="18" rx="2" />
+              <rect x="518" y="138" width="18" height="18" rx="2" /><rect x="548" y="138" width="18" height="18" rx="2" /><rect x="578" y="138" width="18" height="18" rx="2" />
+              <rect x="518" y="168" width="18" height="18" rx="2" /><rect x="548" y="168" width="18" height="18" rx="2" /><rect x="578" y="168" width="18" height="18" rx="2" />
+            </g>
+            <rect x="543" y="204" width="28" height="40" rx="3" fill="#0c4a6e" />
+            <text id="badge-apartment" x="557" y="72" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a"></text>
+          </g>
+
+          <!-- 4. 상가 / 빌딩 -->
+          <g id="lot-building" class="lot-building">
+            <rect x="722" y="54" width="116" height="190" rx="8" fill="#1e293b" stroke="#0f172a" stroke-width="2" />
+            <rect x="742" y="38" width="76" height="18" rx="4" fill="#f59e0b" />
+            <g fill="#fde047">
+              <rect x="738" y="74" width="20" height="20" rx="2" /><rect x="770" y="74" width="20" height="20" rx="2" /><rect x="802" y="74" width="20" height="20" rx="2" />
+              <rect x="738" y="108" width="20" height="20" rx="2" /><rect x="770" y="108" width="20" height="20" rx="2" /><rect x="802" y="108" width="20" height="20" rx="2" />
+              <rect x="738" y="142" width="20" height="20" rx="2" /><rect x="770" y="142" width="20" height="20" rx="2" /><rect x="802" y="142" width="20" height="20" rx="2" />
+              <rect x="738" y="176" width="20" height="20" rx="2" /><rect x="770" y="176" width="20" height="20" rx="2" /><rect x="802" y="176" width="20" height="20" rx="2" />
+            </g>
+            <rect x="762" y="208" width="36" height="36" rx="3" fill="#38bdf8" />
+            <text id="badge-building" x="780" y="26" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a"></text>
+          </g>
+
+          <!-- 부지 이름 라벨 -->
+          <g font-size="13" font-weight="800" fill="#f8fafc" text-anchor="middle">
+            <text x="130" y="324" fill="#1e293b">원룸 / 오피스텔</text>
+            <text x="337" y="324" fill="#1e293b">빌라 / 연립주택</text>
+            <text x="557" y="324" fill="#1e293b">중형 아파트</text>
+            <text x="780" y="324" fill="#1e293b">상가 / 빌딩</text>
+          </g>
+        </svg>
+
+        <!-- 마을 화면에서 바로 부동산 구매 가능 -->
+        <div class="estate-shop-grid" id="villageShopGrid"></div>
       </div>
     </section>
   </main>
@@ -1593,6 +1778,54 @@
       showToast(`${item.name} 매입 완료! (-${fmtWon(item.price)})`);
       refreshAllUI();
       autoSave();
+      showScreen("village");
+      playEstateBuildAnimation(id, item.name, ownedEstates[id]);
+    }
+    function renderVillage() {
+      ESTATES.forEach(e => {
+        const cnt = ownedEstates[e.id] || 0;
+        const lotEl = document.getElementById(`lot-${e.id}`);
+        const badgeEl = document.getElementById(`badge-${e.id}`);
+        if (lotEl) lotEl.classList.toggle("owned", cnt > 0);
+        if (badgeEl) badgeEl.textContent = cnt > 0 ? `x${cnt}` : "";
+      });
+
+      const shop = document.getElementById("villageShopGrid");
+      if (!shop) return;
+      shop.innerHTML = ESTATES.map(e => {
+        const cnt = ownedEstates[e.id] || 0;
+        const canBuy = cash >= e.price;
+        return `
+          <div class="estate-shop-card">
+            <div>
+              <div class="estate-name">${e.name}</div>
+              <div class="estate-price">${fmtWon(e.price)} · 보유 ${cnt}채</div>
+            </div>
+            <button class="sm primary" ${canBuy ? "" : "disabled"} onclick="buyEstate('${e.id}')">매입</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function playEstateBuildAnimation(id, name, count) {
+      const lotEl = document.getElementById(`lot-${id}`);
+      const dustEl = document.getElementById(`dust-${id}`);
+      const statusEl = document.getElementById("villageStatusText");
+      if (statusEl) {
+        statusEl.textContent = count > 1
+          ? `🏗️ ${name} 증축 완료! (현재 ${count}채 보유)`
+          : `🎉 ${name} 신축 완공! 마을이 커졌습니다.`;
+      }
+      if (lotEl) {
+        lotEl.classList.remove("building-anim");
+        void lotEl.getBoundingClientRect();
+        lotEl.classList.add("building-anim");
+      }
+      if (dustEl) {
+        dustEl.classList.remove("dust-anim");
+        void dustEl.getBoundingClientRect();
+        dustEl.classList.add("dust-anim");
+      }
     }
 
     // =========================================================================
@@ -1922,6 +2155,7 @@
       document.getElementById("navHome").classList.toggle("tab-active", name === "home");
       document.getElementById("navNews").classList.toggle("tab-active", name === "news");
       document.getElementById("navResult").classList.toggle("tab-active", name === "result");
+      document.getElementById("navVillage")?.classList.toggle("tab-active", name === "village");
       if (name !== "news" && timerRunning) stopNewsTimer();
     }
 
