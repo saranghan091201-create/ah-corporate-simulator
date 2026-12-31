@@ -669,6 +669,68 @@
       font-size: 0.72rem;
       color: #cbd5e1;
     }
+    /* 홈 화면(랜딩)일 때 상단 바/자산 바 숨기고 여백 확보 */
+    body.is-home .topbar { display: none; }
+    body.is-home .container {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .landing-card {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 40px 28px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+    }
+    .landing-badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .landing-title {
+      margin: 0 0 10px;
+      font-size: 1.85rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .landing-desc {
+      margin: 0 0 28px;
+      font-size: 0.96rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .landing-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .landing-actions button {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 1rem;
+      font-weight: 800;
+      border-radius: 14px;
+    }
+    .landing-user-info {
+      margin-top: 16px;
+      font-size: 0.86rem;
+      color: var(--ok);
+      font-weight: 700;
+      min-height: 20px;
+    }
   </style>
 </head>
 <body>
@@ -729,47 +791,24 @@
 
   <main class="container">
     <!-- 1. 홈 / 부동산 구매 화면 -->
+    <!-- 1. 심플 홈 / 랜딩 화면 -->
     <section id="screen-home" class="screen active">
-      <div class="hero">
-        <div class="hero-header">
-          <div class="hero-title-group">
-            <h1>A~H 기업 실전 투자 게임</h1>
-            <div style="margin-top:16px; display:flex; flex-wrap:wrap; gap:8px;">
-              <button class="primary" onclick="startNextRound()">다음 회차 뉴스 보기 (매매 시작)</button>
-              <button onclick="openAuthModal()" id="heroAuthBtn">계정 연동 / 불러오기</button>
-            </div>
-          </div>
+      <div class="landing-card">
+        <div class="landing-badge">A~H 기업 실전 투자</div>
+        <h1 class="landing-title">가상 기업 투자 게임</h1>
+        <p class="landing-desc">
+          뉴스를 분석하고 주식을 매매해 자산을 불려보세요.<br />
+          12회차마다 보너스 룰렛 이벤트가 열립니다.
+        </p>
 
-          <div class="reward-box">
-            <div class="reward-title">
-              <span>부동산 매물 (현금 차감 구매)</span>
-              <span style="color:var(--muted); font-weight:600; font-size:0.75rem;">보유 시 총자산 합산</span>
-            </div>
-            <div class="reward-list" id="estateList"></div>
-          </div>
+        <div class="landing-actions">
+          <button class="primary" onclick="startNextRound()">게임 시작</button>
+          <button id="landingAuthBtn" onclick="openAuthModal()">로그인 / 회원가입</button>
+          <button id="landingLogoutBtn" class="danger" style="display:none;" onclick="logoutAccount()">로그아웃</button>
         </div>
 
-        <div class="steps">
-          <div class="step-card">
-            <div class="step-num">STEP 1</div>
-            <strong>뉴스 브리핑 & 매매</strong>
-            <div style="color:var(--muted); font-size:0.88rem; margin-top:4px;">2분 타이머 동안 뉴스를 읽고 원하는 기업을 실제 주가로 매수/매도합니다.</div>
-          </div>
-          <div class="step-card">
-            <div class="step-num">STEP 2</div>
-            <strong>등락률 결과 & 평가손익</strong>
-            <div style="color:var(--muted); font-size:0.88rem; margin-top:4px;">-20.0% ~ +20.0% 등락률이 주가에 누적 반영되고 수익률이 계산됩니다.</div>
-          </div>
-          <div class="step-card">
-            <div class="step-num">STEP 3</div>
-            <strong>부동산 매입 & 계정 저장</strong>
-            <div style="color:var(--muted); font-size:0.88rem; margin-top:4px;">모은 현금으로 부동산을 구매하고, 게임 내 계정으로 진행 데이터를 저장합니다.</div>
-          </div>
-        </div>
+        <div class="landing-user-info" id="landingUserInfo"></div>
       </div>
-
-      <h3 style="margin:24px 0 6px;">참여 기업 현재 주가 & 내 보유 현황</h3>
-      <div class="company-grid" id="homeCompanyGrid"></div>
     </section>
 
     <!-- 2. 뉴스 / 매매 브리핑 화면 -->
@@ -1518,6 +1557,7 @@
     // =========================================================================
     function renderEstates() {
       const wrap = document.getElementById("estateList");
+      if (!wrap) return;
       wrap.innerHTML = ESTATES.map(e => {
         const cnt = ownedEstates[e.id] || 0;
         const canBuy = cash >= e.price;
@@ -1609,6 +1649,7 @@
     // =========================================================================
     function renderHomeCompanies() {
       const grid = document.getElementById("homeCompanyGrid");
+      if (!grid) return;
       grid.innerHTML = COMPANIES.map(c => {
         const p = prices[c.id];
         const h = holdings[c.id];
@@ -1872,6 +1913,7 @@
     function showScreen(name) {
       document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
       document.getElementById(`screen-${name}`).classList.add("active");
+      document.body.classList.toggle("is-home", name === "home");
       document.getElementById("navHome").classList.toggle("tab-active", name === "home");
       document.getElementById("navNews").classList.toggle("tab-active", name === "news");
       document.getElementById("navResult").classList.toggle("tab-active", name === "result");
@@ -1976,6 +2018,20 @@
         btnLogout.style.display = "none";
         heroBtn.textContent = "계정 연동 / 불러오기";
         document.getElementById("saveStatusText").textContent = "비로그인 체험 중";
+      }
+      const landingAuthBtn = document.getElementById("landingAuthBtn");
+      const landingLogoutBtn = document.getElementById("landingLogoutBtn");
+      const landingUserInfo = document.getElementById("landingUserInfo");
+      if (landingAuthBtn && landingLogoutBtn && landingUserInfo) {
+        if (currentUser) {
+          landingAuthBtn.textContent = "계정 전환 / 로그인";
+          landingLogoutBtn.style.display = "block";
+          landingUserInfo.textContent = `로그인됨: ${currentUser}`;
+        } else {
+          landingAuthBtn.textContent = "로그인 / 회원가입";
+          landingLogoutBtn.style.display = "none";
+          landingUserInfo.textContent = "";
+        }
       }
     }
 
@@ -2146,6 +2202,7 @@ async function spinRoulette() {
       }
       updateUserUI();
       refreshAllUI();
+      showScreen("home");
     })();
   </script>
    <!-- ==================== Supabase StorageAdapter 연동 (맨 밑 추가용) ==================== -->
