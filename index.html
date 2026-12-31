@@ -678,10 +678,15 @@
       justify-content: center;
       padding: 24px 16px;
     }
-
+    #screen-home.active {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
     .landing-card {
       width: 100%;
       max-width: 440px;
+      margin: 32px auto;
       background: #ffffff;
       border: 1px solid var(--line);
       border-radius: 24px;
@@ -1507,12 +1512,12 @@
     }
     // 총자산 구간별 캐릭터 데이터 (원하는 대로 이름/이모지/금액 수정 가능)
     const CHAR_TIERS = [
-      { min: 0,       lv: "LV.1", emoji: "🪙", name: "생존형 알바생",   desc: "시드 복구가 시급합니다!" },
-      { min: 100000,  lv: "LV.2", emoji: "🌱", name: "시드머니 새싹",   desc: "투자의 첫걸음을 뗐습니다" },
-      { min: 200000,  lv: "LV.3", emoji: "📈", name: "야수의 개미",     desc: "뉴스를 읽기 시작했습니다" },
-      { min: 500000,  lv: "LV.4", emoji: "💼", name: "여의도 에이스",   desc: "감각이 꽤 살아있네요" },
-      { min: 1000000, lv: "LV.5", emoji: "🏢", name: "빌딩주 꿈나무",   desc: "이제 부동산이 보입니다" },
-      { min: 2000000, lv: "LV.6", emoji: "👑", name: "월스트리트 거물", desc: "시장의 흐름을 지배합니다" }
+      { min: 0,       lv: "LV.0", emoji: "🥀", name: "파산 직전",       desc: "시드 복구가 시급합니다!" },
+      { min: 100000,  lv: "LV.1", emoji: "🌱", name: "시드머니 새싹",   desc: "투자의 첫걸음을 뗐습니다" },
+      { min: 200000,  lv: "LV.2", emoji: "📈", name: "야수의 개미",     desc: "뉴스를 읽기 시작했습니다" },
+      { min: 500000,  lv: "LV.3", emoji: "💼", name: "여의도 에이스",   desc: "감각이 꽤 살아있네요" },
+      { min: 1000000, lv: "LV.4", emoji: "🏢", name: "빌딩주 꿈나무",   desc: "이제 부동산이 보입니다" },
+      { min: 2000000, lv: "LV.5", emoji: "👑", name: "월스트리트 거물", desc: "시장의 흐름을 지배합니다" }
     ];
 
     let lastCharLevel = null;
@@ -2191,6 +2196,7 @@ async function spinRoulette() {
     // [11] 초기화 실행
     // =========================================================================
     (async function boot() {
+      document.body.classList.add("is-home");
       initDefaultState();
       const savedUser = StorageAdapter.getSessionUser();
       if (savedUser) {
